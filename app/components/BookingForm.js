@@ -35,6 +35,8 @@ export default function BookingForm() {
           message: "",
         });
         setTimeout(() => setSuccess(false), 5000);
+      } else {
+        alert("Please check your name and phone number and try again.");
       }
     } catch (err) {
       alert("Something went wrong. Please try again.");
