@@ -50,6 +50,22 @@ export default function AdminDashboard() {
     setLoading(false);
   };
 
+  // Confirm or cancel an appointment
+  const updateStatus = async (id, status) => {
+    const res = await fetch("/api/appointments", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (res.ok) {
+      setAppointments((list) =>
+        list.map((a) => (a.id === id ? { ...a, status } : a)),
+      );
+    } else {
+      alert("Could not update this appointment. Please refresh.");
+    }
+  };
+
   // Fetch appointments when page loads; the server checks the login
   useEffect(() => {
     const initialFetch = setTimeout(() => {
@@ -281,6 +297,26 @@ export default function AdminDashboard() {
                             ? "Cancelled"
                             : "Pending"}
                       </span>
+                      {apt.status !== "confirmed" && (
+                        <button
+                          onClick={() => updateStatus(apt.id, "confirmed")}
+                          className="text-emerald-600 hover:text-emerald-700"
+                          title="Confirm"
+                          aria-label="Confirm appointment"
+                        >
+                          <FaCheckCircle size={18} />
+                        </button>
+                      )}
+                      {apt.status !== "cancelled" && (
+                        <button
+                          onClick={() => updateStatus(apt.id, "cancelled")}
+                          className="text-red-500 hover:text-red-600"
+                          title="Cancel"
+                          aria-label="Cancel appointment"
+                        >
+                          <FaTimesCircle size={18} />
+                        </button>
+                      )}
                     </div>
                   </div>
 
