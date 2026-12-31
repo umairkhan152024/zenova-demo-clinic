@@ -35,6 +35,8 @@ export default function BookingForm() {
           message: "",
         });
         setTimeout(() => setSuccess(false), 5000);
+      } else if (res.status === 429) {
+        alert("Too many bookings from this device. Please try again later.");
       } else {
         alert("Please check your name and phone number and try again.");
       }
