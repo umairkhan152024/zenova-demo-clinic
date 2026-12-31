@@ -8,6 +8,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { signOut } from "next-auth/react";
 import {
   FaCalendarCheck,
   FaUserInjured,
@@ -25,46 +26,42 @@ export default function AdminDashboard() {
   const [appointments, setAppointments] = useState([]);
   // State to track if data is loading
   const [loading, setLoading] = useState(true);
-  // State for simple password protection
+  // true once the server confirms the admin is signed in
   const [loggedIn, setLoggedIn] = useState(false);
-  // State for password input
-  const [password, setPassword] = useState("");
+  // true when the server says "not signed in"
+  const [needsLogin, setNeedsLogin] = useState(false);
 
   // Function to fetch all appointments from our API
   const fetchAppointments = async () => {
     try {
-      const res = await fetch("/api/appointments");
+      const res = await fetch("/api/appointments", { cache: "no-store" });
+      if (!res.ok) {
+        setLoggedIn(false);
+        setNeedsLogin(true);
+        setLoading(false);
+        return;
+      }
       const data = await res.json();
-      setAppointments(data);
+      setAppointments(Array.isArray(data) ? data : []);
+      setLoggedIn(true);
     } catch (err) {
       console.log("Error fetching appointments:", err);
     }
     setLoading(false);
   };
 
-  // Fetch appointments when page loads (only if logged in)
+  // Fetch appointments when page loads; the server checks the login
   useEffect(() => {
-    if (loggedIn) {
-      const initialFetch = setTimeout(() => {
-        fetchAppointments();
-      }, 0);
-      // Auto-refresh every 30 seconds to see new bookings
-      const interval = setInterval(fetchAppointments, 30000);
-      return () => {
-        clearTimeout(initialFetch);
-        clearInterval(interval);
-      };
-    }
-  }, [loggedIn]);
-
-  // Simple login check (password: admin123)
-  const handleLogin = () => {
-    if (password === "admin123") {
-      setLoggedIn(true);
-    } else {
-      alert("Wrong password!");
-    }
-  };
+    const initialFetch = setTimeout(() => {
+      fetchAppointments();
+    }, 0);
+    // Auto-refresh every 30 seconds to see new bookings
+    const interval = setInterval(fetchAppointments, 30000);
+    return () => {
+      clearTimeout(initialFetch);
+      clearInterval(interval);
+    };
+  }, []);
 
   // Calculate stats from appointments
   const totalAppointments = appointments.length;
@@ -89,25 +86,18 @@ export default function AdminDashboard() {
             Doctor Dashboard
           </h1>
           <p className="text-slate-400 text-sm mb-8">
-            Enter password to view appointments
+            {needsLogin
+              ? "Please sign in to view appointments"
+              : "Checking your sign-in..."}
           </p>
-          <input
-            type="password"
-            placeholder="Enter password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleLogin();
-            }}
-            className="w-full px-5 py-3.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-500 mb-4"
-          />
-          <button
-            onClick={handleLogin}
-            className="w-full bg-emerald-600 text-white py-3.5 rounded-xl font-bold hover:bg-emerald-700 transition"
-          >
-            Login
-          </button>
-          <p className="text-xs text-slate-400 mt-4">Demo password: admin123</p>
+          {needsLogin && (
+            <Link
+              href="/login"
+              className="block w-full bg-emerald-600 text-white py-3.5 rounded-xl font-bold hover:bg-emerald-700 transition"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -138,7 +128,7 @@ export default function AdminDashboard() {
               <FaArrowLeft size={12} /> View Website
             </Link>
             <button
-              onClick={() => setLoggedIn(false)}
+              onClick={() => signOut({ callbackUrl: "/login" })}
               className="text-sm text-red-500 hover:text-red-700"
             >
               Logout
