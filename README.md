@@ -38,7 +38,7 @@ A full-stack clinic management web application built with Next.js 16, MongoDB, a
 zenova-demo-clinic/
 ├── app/
 │   ├── admin/
-│   │   └── page.js          # Admin dashboard (password protected)
+│   │   └── page.js          # Admin dashboard (sign-in required)
 │   ├── api/
 │   │   └── appointments/
 │   │       └── route.js     # REST API — GET and POST appointments
@@ -187,6 +187,17 @@ This project is deployed on **Vercel** with MongoDB Atlas as the database.
 | Variable      | Description               | Required |
 | ------------- | ------------------------- | -------- |
 | `MONGODB_URI` | MongoDB connection string | Yes      |
+| `ADMIN_EMAIL` | Email the clinic admin signs in with | Yes |
+| `ADMIN_PASSWORD` | Admin password (long and unique) | Yes |
+| `NEXTAUTH_SECRET` | Random secret that signs session tokens | Yes |
+| `NEXTAUTH_URL` | Site address, e.g. https://zenova-demo-clinic.vercel.app | Recommended |
+
+## Security
+
+- No credentials in the code: the admin email and password come from environment variables only
+- The appointments list (GET /api/appointments) is only returned to a signed-in admin
+- Booking input is validated and length-limited on the server
+- Secrets and `.env*` files are git-ignored and never committed
 
 ---
 
@@ -204,8 +215,8 @@ This project is deployed on **Vercel** with MongoDB Atlas as the database.
 
 - Founder, ZENOVA Digital Solutions
 - GitHub: [@umairkhan152024](https://github.com/umairkhan152024)
-- LinkedIn: [linkedin.com/in/umair-khan-943b333b4](https://linkedin.com/in/umair-khan-943b333b4)
-- Email: zenovamed@gmail.com
+- LinkedIn: [linkedin.com/in/umair-k-943b333b4](https://www.linkedin.com/in/umair-k-943b333b4)
+- Email: umairkhan152024@gmail.com
 - Location: Islamabad, Pakistan
 
 ---
