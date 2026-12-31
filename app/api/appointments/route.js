@@ -3,8 +3,16 @@
 // Perfect for demo. Will connect MongoDB on Vercel later.
 // ============================================
 
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../lib/auth";
+
 // This array holds all appointments (resets when server restarts)
 let appointments = [];
+
+// clean a text field: string only, trimmed, limited length
+function clean(value, max) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
 
 // POST - When patient books an appointment
 export async function POST(request) {
@@ -12,8 +20,11 @@ export async function POST(request) {
     // Get the form data from the request
     const body = await request.json();
 
-    // Make sure name and phone are provided
-    if (!body.patientName || !body.phone) {
+    const patientName = clean(body.patientName, 80);
+    const phone = clean(body.phone, 20);
+
+    // Make sure name and a valid phone are provided
+    if (!patientName || !/^[0-9+\-\s]{7,20}$/.test(phone)) {
       return Response.json(
         { error: "Name and phone required" },
         { status: 400 },
@@ -23,11 +34,11 @@ export async function POST(request) {
     // Create appointment object with all details
     const appointment = {
       id: Date.now().toString(),
-      patientName: body.patientName,
-      phone: body.phone,
-      service: body.service || "",
-      timeSlot: body.timeSlot || "",
-      message: body.message || "",
+      patientName,
+      phone,
+      service: clean(body.service, 80),
+      timeSlot: clean(body.timeSlot, 40),
+      message: clean(body.message, 500),
       status: "pending",
       createdAt: new Date().toISOString(),
     };
@@ -35,19 +46,26 @@ export async function POST(request) {
     // Save to our list
     appointments.push(appointment);
 
-    // Log in terminal so you can see it working
-    console.log("NEW APPOINTMENT:", appointment.patientName, appointment.phone);
-    console.log("TOTAL BOOKINGS:", appointments.length);
+    // keep memory bounded
+    if (appointments.length > 500) appointments.shift();
 
-    // Send success response back to the form
-    return Response.json({ success: true, appointment }, { status: 201 });
+    // Send success response back to the form (no patient data echoed)
+    return Response.json(
+      { success: true, appointment: { id: appointment.id, status: appointment.status } },
+      { status: 201 },
+    );
   } catch (error) {
-    console.log("Error:", error);
-    return Response.json({ error: "Server error" }, { status: 500 });
+    return Response.json({ error: "Invalid request" }, { status: 400 });
   }
 }
 
-// GET - View all appointments (for admin dashboard later)
+// GET - View all appointments (admin only)
 export async function GET() {
-  return Response.json(appointments);
+  const session = await getServerSession(authOptions);
+  if (!session || session.user?.role !== "admin") {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return Response.json(appointments, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }
