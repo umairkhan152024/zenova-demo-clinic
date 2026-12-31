@@ -94,7 +94,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder="admin@zenova.com"
               required
               className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
             />
@@ -132,6 +132,10 @@ export default function LoginPage() {
           </button>
         </form>
 
+        {/* hint for demo */}
+        <p className="text-center text-xs text-gray-400 mt-6">
+          Email: admin@zenova.com | Password: admin123
+        </p>
       </div>
     </div>
   );
